@@ -4,3 +4,7 @@ private/
 __pycache__/
 *.db
 *.pdf
+
+node_modules/
+.firebase/
+firebase-debug*.log

@@ -1,3 +1,11 @@
+const config=window.shifoConfig;
+async function api(payload,token){
+ const headers={'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ const r=await fetch(config.endpoint,{method:'POST',headers,body:JSON.stringify(payload),cache:'no-store'});
+ if(!r.ok)throw Error(String(r.status));
+ return r.json();
+}
 const main=document.querySelector('main'), enc=new TextEncoder(), subtle=crypto.subtle;
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
 async function derive(pin,salt){
@@ -16,25 +24,59 @@ if(location.hash){
   const error=document.querySelector('em');
   error.textContent='';
   try{
+   if(location.hash.startsWith('#/')){
+    const {data}=await api({id:location.hash.slice(2),pin:document.querySelector('input').value});
+    return await download(data);
+   }
    const bytes=Uint8Array.from(atob(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),ch=>ch.charCodeAt(0));
    const iv=bytes.slice(0,12);
    const key=await derive(document.querySelector('input').value,iv);
    const plain=await subtle.decrypt({name:'AES-GCM',iv},key,bytes.slice(12));
    await download(JSON.parse(new TextDecoder().decode(plain)));
-  }catch(err){error.textContent=err.name==='OperationError'?'Kod noto‘g‘ri yoki havola buzilgan.':'PDF yaratilmadi. Havolani tekshiring.'}
+  }catch(err){error.textContent=({'429':'15 daqiqaga bloklandi.','403':'Kod noto‘g‘ri.','404':'Havola yaroqsiz.'})[err.message] || (err.name==='OperationError'?'Kod noto‘g‘ri yoki havola buzilgan.':'PDF yaratilmadi. Havolani tekshiring.')}
  }
 }else{
+ let token;
+ if(config){
+  const form=main.querySelector('form');
+  form.hidden=true;
+  main.querySelector('h1+p').textContent='Sinov uchun faqat uydirma ma’lumot kiriting.';
+  main.querySelector('aside p:last-of-type').textContent='Havola 30 kun amal qiladi.';
+  const login=document.createElement('form');
+  login.innerHTML='<h2>Shifokor kabineti</h2><label>Email<input type="email" required autocomplete="username"></label><label>Parol<input type="password" required autocomplete="current-password"></label><em></em><button>Kirish</button>';
+  form.after(login);
+  login.onsubmit=async e=>{
+   e.preventDefault();
+   try{
+    const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(config.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:login.elements[0].value,password:login.elements[1].value,returnSecureToken:true})});
+    if(!response.ok)throw Error();
+    token=(await response.json()).idToken;
+    login.remove();form.hidden=false;
+   }catch{login.querySelector('em').textContent='Kirish amalga oshmadi.'}
+  };
+ }
  document.querySelector('input[type=date]').max=new Date().toISOString().slice(0,10);
  document.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   const data=[...new FormData(e.target).values()].map(v=>v.trim().replace(/\s+/g,' '));
   if(data.slice(0,5).some(v=>!v))return alert('Barcha maydonlarni to‘ldiring.');
   data.push(new Date().toLocaleDateString("ru-RU"),Array.from(random(4),n=>n.toString(16).padStart(2,"0")).join("").toUpperCase());
-  const pin=Array.from(random(6),n=>n%10).join(''), iv=random(12);
+  let pin,url;
+  if(config){
+   const button=e.target.querySelector('button');
+   button.disabled=true;
+   try{
+    const result=await api({data},token);
+    pin=result.pin;url=location.origin+location.pathname+'#/'+result.id;
+   }catch{button.disabled=false;return alert('Saqlanmadi. Hisob huquqini va ulanishni tekshiring.')}
+  }else{
+  const iv=random(12);
+  pin=Array.from(random(6),n=>n%10).join('');
   const key=await derive(pin,iv);
   const cipher=await subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(data)));
-  const url=location.href.split('#')[0]+'#'+btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))).replaceAll('+','-').replaceAll('/','_');
+  url=location.href.split('#')[0]+'#'+btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))).replaceAll('+','-').replaceAll('/','_');
   if(url.length>2100)return alert('QR-kodga sig‘madi. Qo‘shimcha maydonlar yoki xulosani qisqartiring.');
+  }
   main.innerHTML='<section class="center"><h1>QR-kod tayyor</h1><img style="width:100%;image-rendering:pixelated" alt="QR-kod"><p>Kodni alohida bering. Sahifa yopilgach kodni qayta ko‘rib bo‘lmaydi.</p><strong></strong><a target="_blank" rel="noopener">Hujjatni ochish ↗</a><a href="./">Yangi ma’lumotnoma</a></section>';
   main.querySelector('img').src=qr(url);
   main.querySelector('strong').textContent=pin;
