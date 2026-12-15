@@ -133,8 +133,8 @@ async function download(values){
   });y+=height;
  });
  const img=new Image();img.src=qr(location.href);await img.decode();
- const side=img.width>900?146:112;
- g.imageSmoothingEnabled=false;g.drawImage(img,555-side,658,side,side);
+ const side=Math.min(156,Math.max(112,img.width/8*1.5));
+ g.imageSmoothingEnabled=false;g.drawImage(img,555-side,653,side,side);
  text('✚ SHIFO',28,700,16,true,false,120,teal);
  text('Sinov nusxasi. Rasmiy hujjat sifatida amal qilmaydi.',28,717,9,true);
  text('PDF olish uchun QR-kodni skanerlang va alohida berilgan kodni kiriting.',28,730,9);
