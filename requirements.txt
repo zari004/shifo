@@ -1,0 +1,4 @@
+Flask
+reportlab
+cryptography
+qrcode[pil]
