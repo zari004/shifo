@@ -1,3 +1,7 @@
+[Shifo demosini ochish](https://zari004.github.io/shifo/)
+
+GitHub Pages demo versiyasida faqat uydirma ma’lumot kiriting. Istalgan kishi sinov hujjati yarata oladi. Shifrlangan ma’lumot havolada saqlanadi. Olti xonali kodni oflayn topish mumkin. Urinishlar va muddat cheklanmagan. Quyidagi yo‘riqnoma Flask serveriga tegishli.
+
 # Shifo — sinov loyihasi
 
 Ubuntu, Python 3.11+, fonts-dejavu-core. Boshqa tizimda FONT orqali DejaVuSans.ttf faylining to‘liq yo‘lini ko‘rsating.

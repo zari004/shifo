@@ -1,0 +1,22 @@
+<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shifo • Tibbiy ma’lumotnoma</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f9;color:#17334b;font:15px/1.5 Arial,sans-serif}header{background:white;border-bottom:1px solid #dae4e8}nav,main{max-width:1050px;margin:auto;padding:0 24px}nav{height:74px;display:flex;align-items:center;gap:10px;font-weight:bold;font-size:23px}i{background:#007c72;color:white;width:36px;text-align:center;border-radius:11px;font: bold 31px/36px Arial}small{margin-left:auto;font:13px Arial;color:#59707f}main{margin:44px auto}h1{font-size:31px;letter-spacing:-1px;line-height:1.2;margin:0 0 10px}p{color:#587082;margin:0 0 24px}.grid{display:grid;grid-template-columns:2fr 1fr;gap:24px;align-items:start}section,aside{background:white;border:1px solid #dce6ec;border-radius:18px;padding:28px;box-shadow:0 5px 15px #1a455005}h2{font-size:18px;margin:0 0 18px}label{display:block;font-weight:600;font-size:14px}input,textarea,button,a{display:block;width:100%;font:16px Arial;padding:13px;border-radius:9px;border:1px solid #ccd9e1;color:inherit;margin:6px 0 19px;background:white}textarea{resize:vertical}input:focus,textarea:focus{outline:2px solid #139d91}button,a{background:#007c72;color:white;text-align:center;text-decoration:none;cursor:pointer;border:none;font-weight:bold;margin-bottom:0;padding:16px}button:hover,a:hover{background:#00645c}aside{background:#e2f4f1;border-color:#ceeae4}aside p{font-size:14px;margin:4px 0 22px}b{color:#006e65}hr{border:0;border-top:1px solid #c3dfda;margin:20px 0}.center{max-width:465px;margin:auto;text-align:center}img{width:230px;max-width:100%}strong,[name=pin]{display:block;text-align:center;letter-spacing:7px;font-size:28px;color:#006e65}em{color:#bd392b}a+a{background:#edf5f6;color:#175259}a+a:hover{background:#dbeeed}
+@media(max-width:740px){.grid{grid-template-columns:1fr}main{padding:0 14px;margin:26px auto}section,aside{padding:20px}h1{font-size:26px}}
+</style>
+<header><nav><i>+</i> Shifo <small>GitHub Pages · Demo</small></nav></header>
+<main>
+<h1>Yangi ma’lumotnoma</h1><p>Faqat uydirma ma’lumot kiriting. Shifrlangan ma’lumot QR-kod ichida saqlanadi.</p>
+<div class="grid"><section><form onsubmit="return false">
+<h2>Bemor ma’lumotlari</h2>
+<label>Familiya, ism va otasining ismi<input name="patient" required maxlength="80" placeholder="Bemorning to‘liq ismi"></label>
+<label>Tug‘ilgan sana<input type="date" name="birth" required></label>
+<hr><h2>Tibbiy ma’lumotlar</h2>
+<label>Tibbiyot muassasasi<input name="clinic" required maxlength="80" placeholder="Kasalxona nomi"></label>
+<label>Shifokor F.I.Sh.<input name="doctor" required maxlength="80" placeholder="Shifokorning to‘liq ismi"></label>
+<label>Tibbiy xulosa<textarea name="note" required maxlength="300" rows="4" placeholder="Ko‘rik natijasi va tavsiyalarni kiriting"></textarea></label>
+<button>Ma’lumotnoma yaratish →</button></form></section>
+<aside><svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#007c72" stroke-width="3"><rect x="5" y="5" width="15" height="15"/><rect x="30" y="5" width="15" height="15"/><rect x="5" y="30" width="15" height="15"/><path d="M29 28h8v8h9m-16 0v9h8m7-4v6M10 12h5m20 0h5M10 37h5"/></svg>
+<h2>Bemor hujjatni qanday oladi?</h2><b>1. QR-kodni skanerlaydi</b><p>Telefon kamerasi orqali hujjat sahifasini ochadi.</p><b>2. Maxfiy kodni kiritadi</b><p>Shifokor alohida bergan 6 xonali koddan foydalanadi.</p><b>3. PDF faylni yuklab oladi</b><p>Havolani saqlagan har kim kodni qayta sinashi mumkin.</p><hr>Sinov uchun faqat uydirma ma’lumotlardan foydalaning.</aside></div>
+</main></html>
+<script src="qr.js"></script><script src="pdf.js"></script><script src="demo.js"></script>
