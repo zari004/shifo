@@ -19,17 +19,20 @@ function showRules(uid){
 }
 const config = location.hash.startsWith('#/') || (!location.hash && ['?firebase','?setup'].includes(location.search)) ? window.shifoConfig : null;
 const encode64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+function newPin(){
+ let n;
+ do{n=crypto.getRandomValues(new Uint32Array(1))[0]}while(n>=4294960000);
+ return String(n%10000).padStart(4,'0');
+}
 async function api({data,id,pin},token){
  if(data){
   id=encode64(random(16));
-  let n;
-  do{n=crypto.getRandomValues(new Uint32Array(1))[0]}while(n>=4294000000);
-  pin=String(n%1000000).padStart(6,'0');
+  pin=newPin();
  }
- if(!/^[A-Za-z0-9_-]{22}$/.test(id)||!/^\d{6}$/.test(pin))throw Error('404');
+ if(!/^[A-Za-z0-9_-]{22}$/.test(id)||!/^(?:\d{4}|\d{6})$/.test(pin))throw Error('404');
  const salt=enc.encode(id);
  const key=await derive(pin,salt);
- const path=encode64(new Uint8Array(await subtle.digest('SHA-256',enc.encode('shifo/v1/'+id+'/'+pin))));
+ const path=pin.length===4 ? encode64(new Uint8Array(await subtle.deriveBits({name:"PBKDF2",salt:enc.encode("shifo/lookup/"+id),iterations:600000,hash:"SHA-256"},await subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]),256))) : encode64(new Uint8Array(await subtle.digest('SHA-256',enc.encode('shifo/v1/'+id+'/'+pin))));
  const base='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/shifoV1';
  if(data){
   if(!token)throw Error('403');
@@ -60,7 +63,7 @@ function qr(url){
 }
 window.onhashchange=()=>location.reload();
 if(location.hash){
- main.innerHTML='<section class="center"><h1>Sinov ma’lumotnomasi</h1><p>6 xonali maxfiy kodni kiriting.</p><form><input required type="password" aria-label="Kod" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••"><em></em><button>PDF yuklab olish ↓</button></form></section>';
+ main.innerHTML='<section class="center"><h1>Sinov ma’lumotnomasi</h1><p>4 xonali kodni kiriting. Eski hujjatlar uchun 6 xonali kod ham ishlaydi.</p><form><input required type="password" aria-label="Kod" inputmode="numeric" pattern="[0-9]{4}([0-9]{2})?" maxlength="6" placeholder="••••"><em></em><button>PDF yuklab olish ↓</button></form></section>';
  document.querySelector('form').onsubmit=async e=>{
   e.preventDefault();
   const error=document.querySelector('em');
@@ -121,7 +124,7 @@ if(location.hash){
    }catch{button.disabled=false;return alert('Saqlanmadi. Hisob huquqini va ulanishni tekshiring.')}
   }else{
   const iv=random(12);
-  pin=Array.from(random(6),n=>n%10).join('');
+  pin=newPin();
   const key=await derive(pin,iv);
   const cipher=await subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(data)));
   url=location.href.split('#')[0]+'#'+btoa(String.fromCharCode(...iv,...new Uint8Array(cipher))).replaceAll('+','-').replaceAll('/','_');
