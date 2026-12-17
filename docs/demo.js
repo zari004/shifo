@@ -63,11 +63,50 @@ function qr(url){
 }
 window.onhashchange=()=>location.reload();
 if(location.hash){
- main.innerHTML='<section class="center"><h1>Sinov ma’lumotnomasi</h1><p>4 xonali kodni kiriting. Eski hujjatlar uchun 6 xonali kod ham ishlaydi.</p><form><input required type="password" aria-label="Kod" inputmode="numeric" pattern="[0-9]{4}([0-9]{2})?" maxlength="6" placeholder="••••"><em></em><button>PDF yuklab olish ↓</button></form></section>';
- document.querySelector('form').onsubmit=async e=>{
+ document.body.classList.add('reader');
+ document.querySelector('header').innerHTML=`<nav><div class="wordmark"><i>+</i><div>SHIFO<small>Documents</small></div></div><button id="lang" type="button"></button></nav>`;
+ main.innerHTML=`<section class="access"><h1></h1><form>
+ <div class="digits"><div aria-hidden="true"></div><input type="text" inputmode="numeric" autocomplete="one-time-code" aria-label="PIN" required maxlength="4"></div>
+ <em role="alert"></em><button class="open" disabled></button></form>
+ <button class="legacy" type="button"></button>
+ <div class="explain"><svg viewBox="0 0 320 155" aria-hidden="true">
+ <rect x="9" y="-8" width="143" height="154" rx="5" fill="white"/>
+ <path stroke="#ccc" stroke-width="4" d="M20 2h103M20 16h121M20 22h121M20 28h121M20 34h44M20 40h121M20 46h121M20 52h121M20 58h105"/>
+ <path stroke="#ccc" stroke-width="2" d="M20 119h68M20 124h75M20 129h65M20 134h75"/>
+ <rect x="104" y="117" width="40" height="19" rx="3" fill="#eee"/>
+ <text x="124" y="130" text-anchor="middle" font-size="11">ID</text>
+ <path d="M111 118l26 17m0-17l-26 17" stroke="#ca4954" stroke-width="1.6"/>
+ <rect x="191" y="96" width="104" height="39" rx="6" fill="#c1e3ff"/>
+ <text x="243" y="122" text-anchor="middle" font-size="21" font-weight="bold">PIN ••••</text>
+ </svg><p></p></div></section>`;
+ const form=main.querySelector('form'),input=form.querySelector('input'),slots=input.previousElementSibling;
+ const error=form.querySelector('em'),open=form.querySelector('button'),mode=main.querySelector('.legacy'),lang=document.querySelector('#lang');
+ let ru=navigator.language.startsWith('ru'),busy=false;
+ function refresh(){
+  const length=input.maxLength;
+  input.value=input.value.replace(/[^0-9]/g,'').slice(0,length);
+  slots.innerHTML=Array.from({length},(_,i)=>'<span class="'+(i===Math.min(input.value.length,length-1)?'active':'')+'">'+(input.value[i]||'')+'</span>').join('');
+  open.disabled=busy||input.value.length!==length;
+  open.textContent=busy?'…':ru?'Открыть':'Ochish';
+  input.readOnly=busy;mode.disabled=busy;
+ }
+ function translate(){
+  document.documentElement.lang=ru?'ru':'uz';
+  lang.textContent=ru?'🇷🇺':'🇺🇿';lang.setAttribute('aria-label',ru?'O‘zbekcha':'Русский');
+  main.querySelector('h1').textContent=ru?'Введите PIN-код для просмотра документа':'Hujjatni ko‘rish uchun PIN-kodni kiriting';
+  mode.textContent=input.maxLength===4?(ru?'Старый код из 6 цифр':'Eski 6 xonali kod'):(ru?'Код из 4 цифр':'4 xonali kod');
+  main.querySelector('.explain p').textContent=ru?'Введите PIN от врача. Номер ID рядом с QR-кодом не подходит.':'Shifokor bergan PIN-kodni kiriting. QR yonidagi ID bilan hujjat ochilmaydi.';
+  error.textContent='';refresh();
+ }
+ lang.onclick=()=>{ru=!ru;translate()};
+ mode.onclick=()=>{input.maxLength=input.maxLength===4?6:4;input.value='';translate();input.focus()};
+ input.oninput=()=>{error.textContent='';refresh()};
+ input.onclick=()=>input.setSelectionRange(input.value.length,input.value.length);
+ translate();
+ form.onsubmit=async e=>{
   e.preventDefault();
-  const error=document.querySelector('em');
-  error.textContent='';
+  if(open.disabled)return;
+  busy=true;refresh();error.textContent='';
   try{
    if(location.hash.startsWith('#/')){
     const {data}=await api({id:location.hash.slice(2),pin:document.querySelector('input').value});
@@ -78,7 +117,11 @@ if(location.hash){
    const key=await derive(document.querySelector('input').value,iv);
    const plain=await subtle.decrypt({name:'AES-GCM',iv},key,bytes.slice(12));
    await download(JSON.parse(new TextDecoder().decode(plain)));
-  }catch(err){error.textContent=({'429':'15 daqiqaga bloklandi.','403':'Kod noto‘g‘ri.','404':'Kod yoki havola xato, muddati tugagan yoki baza ulanmagan.'})[err.message] || (err.name==='OperationError'?'Kod noto‘g‘ri yoki havola buzilgan.':'PDF yaratilmadi. Havolani tekshiring.')}
+  }catch(err){
+   const invalid=err.name==='OperationError'||['403','404'].includes(err.message);
+   error.textContent=invalid?(ru?'Неверный код или ссылка недействительна.':'Kod xato yoki havola yaroqsiz.'):(ru?'Ошибка загрузки. Повторите попытку.':'Hujjat ochilmadi. Qayta urinib ko‘ring.');
+   busy=false;refresh();input.focus();input.select();
+  }
  }
 }else{
  let token;
@@ -264,5 +307,12 @@ async function download(values){
  text(id.slice(-4),left-34,747,24,true,true,56);
  const pdf=new jspdf.jsPDF();
  pdf.addImage(c.toDataURL(),'PNG',0,0,210,297,undefined,'FAST');
- pdf.save('Shifo-sinov.pdf');
+ const ru=document.documentElement.lang==='ru';
+ main.innerHTML='<section class="viewer"><div><button type="button"></button><a download="Shifo.pdf"></a></div></section>';
+ const view=main.querySelector('.viewer'),link=view.querySelector('a'),close=view.querySelector('button');
+ link.textContent=ru?'Скачать PDF':'PDF yuklab olish';link.href=URL.createObjectURL(pdf.output('blob'));
+ close.textContent=ru?'Закрыть':'Yopish';
+ close.onclick=()=>{URL.revokeObjectURL(link.href);location.replace(location.href.split('#')[0]+location.hash);location.reload()};
+ document.querySelector('#lang').hidden=true;
+ c.setAttribute('aria-label',ru?'Документ':'Elektron hujjat');view.append(c);window.scrollTo(0,0);
 }
