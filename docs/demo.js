@@ -55,7 +55,7 @@ async function derive(pin,salt){
  return subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 function qr(url){
- const q=qrcode(0,'M'); q.addData(url); q.make();
+ const q=qrcode(0,url.length<=72?'Q':'M'); q.addData(url); q.make();
  return renderCode(q);
 }
 window.onhashchange=()=>location.reload();
@@ -147,15 +147,28 @@ function renderCode(q){
  const n=q.getModuleCount(),c=document.createElement('canvas');
  c.width=c.height=(n+8)*8;
  const g=c.getContext('2d');
- g.fillStyle='white';g.fillRect(0,0,c.width,c.height);
- g.fillStyle='black';
- for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x)){
-  const finder=(x<7&&y<7)||(x>=n-7&&y<7)||(x<7&&y>=n-7);
-  g.beginPath();g.roundRect(32+x*8,32+y*8,8,8,finder?0:2);g.fill();
+ function rect(x,y,w,h,r,color='black'){
+  g.fillStyle=color;
+  g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
  }
- g.translate(c.width/2,c.height/2);
- g.fillStyle='white';g.fillRect(-20,-20,40,40);
- g.fillStyle='#007c72';g.fillRect(-16,-5,32,10);g.fillRect(-5,-16,10,32);
+ rect(0,0,c.width,c.height,0,'white');
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  if(!q.isDark(y,x)||(x<7&&y<7)||(x>=n-7&&y<7)||(x<7&&y>=n-7))continue;
+  const a=32+x*8,b=32+y*8;
+  rect(a,b,8,8,n>65?2:4);
+  if(x+1<n&&q.isDark(y,x+1))rect(a+4,b,8,8,0);
+  if(y+1<n&&q.isDark(y+1,x))rect(a,b+4,8,8,0);
+ }
+ for(const [x,y] of [[32,32],[32+(n-7)*8,32],[32,32+(n-7)*8]]){
+  rect(x,y,56,56,18);
+  rect(x+8,y+8,40,40,11,'white');
+  rect(x+16,y+16,24,24,7);
+ }
+ const m=c.width/2,d=n>=37&&n<=45?36:20;
+ rect(m-d,m-d,d*2,d*2,6,'white');
+ const s=d===36?28:16;
+ rect(m-s,m-s/4,s*2,s/2,3,'#0964b9');
+ rect(m-s/4,m-s,s/2,s*2,3,'#009eae');
  return c.toDataURL();
 }
 async function download(values){
