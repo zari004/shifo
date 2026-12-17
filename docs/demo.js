@@ -1,4 +1,23 @@
-const config = location.hash.startsWith('#/') || (!location.hash && location.search==='?firebase') ? window.shifoConfig : null;
+function showRules(uid){
+ if(!/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw Error();
+ const rules="rules_version = '2';\nservice cloud.firestore {\n match /databases/{database}/documents {\n  match /shifoV1/{id} {\n   allow create: if request.auth != null\n    && request.auth.uid == 'STAFF_UID'\n    && id.matches('[A-Za-z0-9_-]{43}')\n    && request.resource.data.keys().hasOnly(['box','expires'])\n    && request.resource.data.box is bytes\n    && request.resource.data.box.size() < 16384\n    && request.resource.data.expires is timestamp\n    && request.resource.data.expires > request.time\n    && request.resource.data.expires <= request.time + duration.value(721,'h');\n   allow get: if resource.data.expires > request.time;\n  }\n }\n}\n".replace('STAFF_UID',uid);
+ main.innerHTML=`<section style="max-width:690px;margin:auto">
+ <h1>Firestore qoidalari</h1>
+ <p>Bu qoidalar faqat hozir kirgan hisobga sinov hujjatlarini yaratish huquqini beradi. Hisobni Firebase Console → Authentication → Users orqali tekshiring.</p>
+ <p>1. Qoidalarni nusxalang. 2. Firebase’da Rules bo‘limini oching. 3. Faqat boshlang‘ich yopiq qoidalar bo‘lsa, ularni almashtiring va <b>Publish</b> tugmasini bosing. Boshqa ilova qoidalari bo‘lsa, ularni o‘chirmang.</p>
+ <textarea readonly aria-label="Firestore qoidalari" rows="12" style="font:13px monospace;white-space:pre"></textarea>
+ <button type="button">Qoidalarni nusxalash</button>
+ <a href="https://console.firebase.google.com/project/dmed-6645b/firestore/databases/-default-/rules" target="_blank" rel="noopener noreferrer">Firebase Rules ↗</a>
+ <a href="?firebase">Shifokor kabinetiga kirish</a>
+ <p>Sinovda faqat uydirma ma’lumotlardan foydalaning. Havola 30 kun amal qiladi. PIN urinishlari cheklanmagan.</p></section>`;
+ const box=main.querySelector('textarea'),button=main.querySelector('button');
+ box.value=rules;
+ button.onclick=async()=>{
+  try{await navigator.clipboard.writeText(rules);button.textContent='Nusxalandi ✓'}
+  catch{box.select();button.textContent='Ctrl+C orqali nusxalang'}
+ };
+}
+const config = location.hash.startsWith('#/') || (!location.hash && ['?firebase','?setup'].includes(location.search)) ? window.shifoConfig : null;
 const encode64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 async function api({data,id,pin},token){
  if(data){
@@ -68,13 +87,20 @@ if(location.hash){
   main.querySelector('aside p:last-of-type').textContent='Havola 30 kun amal qiladi.';
   const login=document.createElement('form');
   login.innerHTML='<h2>Shifokor kabineti</h2><p>Firebase · Faqat sinov ma’lumotlari</p><label>Email<input type="email" required autocomplete="username"></label><label>Parol<input type="password" required autocomplete="current-password"></label><em></em><button>Kirish</button>';
+  const setup=location.search==='?setup';
+  if(setup){
+   main.querySelector('h1').textContent='Firebase sozlamalari';
+   login.querySelector('p').textContent='Firebase Authentication → Users bo‘limida yaratgan shifokor hisobi bilan kiring. Sayt shu hisob uchun qoidalarni tayyorlaydi.';
+  }else login.insertAdjacentHTML('beforeend','<a href="?setup">Firestore qoidalarini tayyorlash</a>');
   form.after(login);
   login.onsubmit=async e=>{
    e.preventDefault();
    try{
     const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(config.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:login.elements[0].value,password:login.elements[1].value,returnSecureToken:true})});
     if(!response.ok)throw Error();
-    token=(await response.json()).idToken;
+    const account=await response.json();
+    if(setup)return showRules(account.localId);
+    token=account.idToken;
     login.remove();form.hidden=false;
    }catch{login.querySelector('em').textContent='Email, parol va Firebase Authentication sozlamalarini tekshiring.'}
   };
