@@ -1,10 +1,33 @@
-const config=window.shifoConfig;
-async function api(payload,token){
- const headers={'Content-Type':'application/json'};
- if(token)headers.Authorization='Bearer '+token;
- const r=await fetch(config.endpoint,{method:'POST',headers,body:JSON.stringify(payload),cache:'no-store'});
- if(!r.ok)throw Error(String(r.status));
- return r.json();
+const config = location.hash.startsWith('#/') || (!location.hash && location.search==='?firebase') ? window.shifoConfig : null;
+const encode64=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+async function api({data,id,pin},token){
+ if(data){
+  id=encode64(random(16));
+  let n;
+  do{n=crypto.getRandomValues(new Uint32Array(1))[0]}while(n>=4294000000);
+  pin=String(n%1000000).padStart(6,'0');
+ }
+ if(!/^[A-Za-z0-9_-]{22}$/.test(id)||!/^\d{6}$/.test(pin))throw Error('404');
+ const salt=enc.encode(id);
+ const key=await derive(pin,salt);
+ const path=encode64(new Uint8Array(await subtle.digest('SHA-256',enc.encode('shifo/v1/'+id+'/'+pin))));
+ const base='https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/shifoV1';
+ if(data){
+  if(!token)throw Error('403');
+  const iv=random(12);
+  const encrypted=await subtle.encrypt({name:'AES-GCM',iv,additionalData:salt},key,enc.encode(JSON.stringify(data)));
+  const fields={box:{bytesValue:btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted)))},expires:{timestampValue:new Date(Date.now()+30*86400000).toISOString()}};
+  const r=await fetch(base+'?documentId='+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({fields})});
+  if(!r.ok)throw Error(String(r.status));
+  return {id,pin};
+ }
+ const r=await fetch(base+'/'+path,{cache:'no-store'});
+ if(!r.ok)throw Error('404');
+ const fields=(await r.json()).fields;
+ if(Date.parse(fields.expires.timestampValue)<=Date.now())throw Error('404');
+ const box=Uint8Array.from(atob(fields.box.bytesValue),c=>c.charCodeAt(0));
+ const plain=await subtle.decrypt({name:'AES-GCM',iv:box.slice(0,12),additionalData:salt},key,box.slice(12));
+ return {data:JSON.parse(new TextDecoder().decode(plain))};
 }
 const main=document.querySelector('main'), enc=new TextEncoder(), subtle=crypto.subtle;
 const random=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -33,17 +56,18 @@ if(location.hash){
    const key=await derive(document.querySelector('input').value,iv);
    const plain=await subtle.decrypt({name:'AES-GCM',iv},key,bytes.slice(12));
    await download(JSON.parse(new TextDecoder().decode(plain)));
-  }catch(err){error.textContent=({'429':'15 daqiqaga bloklandi.','403':'Kod noto‘g‘ri.','404':'Havola yaroqsiz.'})[err.message] || (err.name==='OperationError'?'Kod noto‘g‘ri yoki havola buzilgan.':'PDF yaratilmadi. Havolani tekshiring.')}
+  }catch(err){error.textContent=({'429':'15 daqiqaga bloklandi.','403':'Kod noto‘g‘ri.','404':'Kod yoki havola xato, muddati tugagan yoki baza ulanmagan.'})[err.message] || (err.name==='OperationError'?'Kod noto‘g‘ri yoki havola buzilgan.':'PDF yaratilmadi. Havolani tekshiring.')}
  }
 }else{
  let token;
+ if(!config)main.querySelector('aside').insertAdjacentHTML('beforeend','<a href="?firebase">Firebase orqali kirish</a>');
  if(config){
   const form=main.querySelector('form');
   form.hidden=true;
   main.querySelector('h1+p').textContent='Sinov uchun faqat uydirma ma’lumot kiriting.';
   main.querySelector('aside p:last-of-type').textContent='Havola 30 kun amal qiladi.';
   const login=document.createElement('form');
-  login.innerHTML='<h2>Shifokor kabineti</h2><label>Email<input type="email" required autocomplete="username"></label><label>Parol<input type="password" required autocomplete="current-password"></label><em></em><button>Kirish</button>';
+  login.innerHTML='<h2>Shifokor kabineti</h2><p>Firebase · Faqat sinov ma’lumotlari</p><label>Email<input type="email" required autocomplete="username"></label><label>Parol<input type="password" required autocomplete="current-password"></label><em></em><button>Kirish</button>';
   form.after(login);
   login.onsubmit=async e=>{
    e.preventDefault();
@@ -52,7 +76,7 @@ if(location.hash){
     if(!response.ok)throw Error();
     token=(await response.json()).idToken;
     login.remove();form.hidden=false;
-   }catch{login.querySelector('em').textContent='Kirish amalga oshmadi.'}
+   }catch{login.querySelector('em').textContent='Email, parol va Firebase Authentication sozlamalarini tekshiring.'}
   };
  }
  document.querySelector('input[type=date]').max=new Date().toISOString().slice(0,10);
@@ -81,6 +105,7 @@ if(location.hash){
   main.querySelector('img').src=qr(url);
   main.querySelector('strong').textContent=pin;
   main.querySelector('a').href=url;
+  if(config)main.querySelector('a:last-child').href='?firebase';
  }
 }
 const labels=['Jinsi','JShShIR (faqat sinov)','Qarindoshligi','Bemor bola haqidagi ma’lumotlar','Yashash manzili','Ish yoki o‘qish joyi','Biriktirilgan muassasa','Layoqatsizlik sababi','Bo‘lim boshlig‘i','Yakuniy tashxis','VMK raisi','Yuqumli bemor bilan muloqot','TIEK ma’lumotlari','Tartib','Tartib buzilishi','Ishdan ozod etilgan kunlar','Boshqa ishga o‘tkazish','Boshqa shahar uchun ruxsat','Muassasa turi','Muassasa nomi'];

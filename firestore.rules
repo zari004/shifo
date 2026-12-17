@@ -1,6 +1,17 @@
-rules_version = "2";
+rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  match /{path=**} { allow read, write: if false; }
+  match /shifoV1/{id} {
+   allow create: if request.auth != null
+    && request.auth.uid == 'STAFF_UID'
+    && id.matches('[A-Za-z0-9_-]{43}')
+    && request.resource.data.keys().hasOnly(['box','expires'])
+    && request.resource.data.box is bytes
+    && request.resource.data.box.size() < 16384
+    && request.resource.data.expires is timestamp
+    && request.resource.data.expires > request.time
+    && request.resource.data.expires <= request.time + duration.value(721,'h');
+   allow get: if resource.data.expires > request.time;
+  }
  }
 }
