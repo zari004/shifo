@@ -178,79 +178,90 @@ async function download(values){
  const [patient,birth,clinic,doctor,note]=values;
  const date=values.length===6?values[5]:values.at(-2),id=values.length===6?'DEMO':values.at(-1);
  const f=i=>values.length===6?'–':values[i+5]||'–';
- const now=new Date(),born=new Date(birth+'T00:00:00');
- const age=now.getFullYear()-born.getFullYear()-Number(now.toISOString().slice(5,10)<birth.slice(5));
- const c=document.createElement('canvas');c.width=2320;c.height=3280;
- const g=c.getContext('2d');g.scale(4,4);g.fillStyle='white';g.fillRect(0,0,580,820);
- function text(s,x,y,size=10,bold=false,center=false,width=526,color='#101010'){
-  g.font=(bold?'bold ':'')+size+'px Arial';g.textAlign=center?'center':'left';g.fillStyle=color;
+ const issued=date.split('.').reverse().join('-');
+ const age=Number(issued.slice(0,4))-Number(birth.slice(0,4))-Number(issued.slice(5)<birth.slice(5));
+ const c=document.createElement('canvas');c.width=2382;c.height=3368;
+ const g=c.getContext('2d');g.scale(4,4);g.fillStyle='white';g.fillRect(0,0,595.5,842);
+ const font=(size,bold)=>(bold?'bold ':'')+size+'px Arial, "Liberation Sans", sans-serif';
+ function text(s,x,y,size=10.5,bold=false,center=false,width=537,color='#000'){
+  g.font=font(size,bold);g.textAlign=center?'center':'left';g.fillStyle=color;
   g.fillText(s,x,y,width);
  }
  const teal='#007c72';
- text('Tibbiyot muassasasi',116,56,9,true,true);
- text(clinic,116,69,9,false,true,188);
- g.fillStyle=teal;g.beginPath();g.arc(290,73,22,0,Math.PI*2);g.fill();
- g.fillStyle='white';g.fillRect(277,69,26,8);g.fillRect(286,60,8,26);
- text('SINOV NUSXASI',468,65,10,true,true,150,teal);
- text('Ta’lim olayotgan shaxslar uchun mehnatga layoqatsizlik ma’lumotnomasi',290,127,13,true,true);
- text('Ro‘yxatga olingan sana: '+date,290,142,13,true,true);
- text('№ DEMO-'+id,290,157,13,true,true);
- text('Tibbiy muassasa nomi:  '+clinic,290,185,10,true,true,495);
- text('(qaysi muassasa tomonidan berilgan)',290,197,10,false,true);
+ text('Tibbiyot muassasasi',117,58,9,true,true);
+ text(clinic,117,78,9,false,true,178);
+ g.fillStyle=teal;g.beginPath();g.arc(289.8,76.2,24,0,Math.PI*2);g.fill();
+ g.fillStyle='white';g.fillRect(275.8,72.2,28,8);g.fillRect(285.8,62.2,8,28);
+ text('SINOV NUSXASI',478,65,10,true,true,150,teal);
+ text('Ta’lim olayotgan shaxslar uchun mehnatga layoqatsizlik ma’lumotnomasi',297.75,131.2,13.5,true,true);
+ text('Ro‘yxatga olingan sana: '+date,297.75,146.7,13.5,true,true);
+ text('№ DEMO-'+id,297.75,162.2,13.5,true,true);
+ const label='Tibbiy muassasa nomi:  ';
+ g.font=font(10.5,false);const lw=g.measureText(label).width;
+ g.font=font(10.5,true);const cw=Math.min(530-lw,g.measureText(clinic).width);
+ text(label,297.75-(lw+cw)/2,190.9);
+ text(clinic,297.75+(lw-cw)/2,190.9,10.5,true,false,cw);
+ text('(qaysi muassasa tomonidan berilgan)',297.75,203,10.5,false,true);
  const rows=[
- [105,['Vaqtincha mehnatga layoqatsiz fuqaro','haqidagi ma’lumotlar:',['F.I.Sh.',patient],['Jinsi',f(0)],['JShShIR',f(1)],['Yoshi',age+' yosh'],['Bemorga qarindoshligi',f(2)]],
- ['Bemor bola haqidagi ma’lumotlar:',[null,f(3)]]],
+ [108,['Vaqtincha mehnatga layoqatsiz fuqaro','haqidagi ma’lumotlar:',['F.I.Sh.',patient],['Jinsi',f(0)],['JShShIR',f(1)],['Yoshi',age+' yosh'],['Bemorga qarindoshligi',f(2)]],
+ ['Bemor bola haqidagi ma’lumotlar:',...(f(3)==='–'?[['F.I.Sh.','–'],['Jinsi','–'],['JShShIR','–'],['Yoshi','– yosh']]:[[null,f(3)]])]],
  [34,[['Yashash manzili',f(4)]],[['Ish/o‘qish joyi',f(5)]]],
- [34,[['Biriktirilgan tibbiy muassasa',f(6)==='–'?clinic:f(6)]],[['Mehnatga layoqatsizlik sababi',f(7)]]],
- [44,[['Tashxis (KXT-10 kodi va nomi)',note]],[['Davolovchi shifokor F.I.Sh.',doctor],['Bo‘lim boshlig‘i',f(8)]]],
- [46,[['Yakuniy tashxis (KXT-10 kodi)',f(9)]],[['VMK raisining F.I.Sh.',f(10)]]],
- [57,['Yuqumli kasallikka chalingan bemor bilan','kontaktda bo‘lganligi haqidagi ma’lumotlar:',[null,f(11)]],['TIEK ma’lumotlari:',[null,f(12)]]],
- [34,[['Tartib',f(13)],['Tartib buzilganligi haqida qaydlar',f(14)]],[['Ishdan ozod etilgan kunlar',f(15)]]],
- [45,[['Vaqtincha boshqa ishga o‘tkazilsin',f(16)]],['Boshqa shahardan kelgan bemorga','mehnatga layoqatsizlik varaqasini berish','uchun ruxsat etiladi:',[null,f(17)]]],
- [33,[['Ushbu ma’lumotnoma berilgan muassasa',f(18)]],[['Muassasa nomi',f(19)]]]
+ [35,[['Biriktirilgan tibbiy muassasa',f(6)==='–'?clinic:f(6)]],[['Mehnatga layoqatsizlik sababi',f(7)]]],
+ [46,[['Tashxis (KXT-10 kodi va nomi)',note]],[['Davolovchi shifokor F.I.Sh.',doctor],['Bo‘lim boshlig‘i',f(8)]]],
+ [47,[['Yakuniy tashxis (KXT-10 kodi)',f(9)]],[['VMK raisining F.I.Sh.',f(10)]]],
+ [58,['Yuqumli kasallikka chalingan bemor bilan','kontaktda bo‘lganligi haqidagi ma’lumotlar:',[null,f(11)]],['TIEK ma’lumotlari:',...(f(12)==='–'?['Ko‘rikdan o‘tgan sanasi:','Xulosa:','TIEK raisi F.I.Sh.:']:[[null,f(12)]])]],
+ [35,[['Tartib',f(13)],['Tartib buzilganligi haqida qaydlar',f(14)]],[['Ishdan ozod etilgan kunlar',f(15)]]],
+ [46,[['Vaqtincha boshqa ishga o‘tkazilsin',f(16)]],['Boshqa shahardan kelgan bemorga','mehnatga layoqatsizlik varaqasini berish',['uchun ruxsat etiladi',f(17)]]],
+ [34,[['Ushbu ma’lumotnoma berilgan muassasa',f(18)]],[['Muassasa nomi',f(19)]]]
  ];
- function cell(parts,x,y,h,size){
-  let dy=0;
-  for(const item of parts){
-   let dx=0;
-   for(const [s,b] of typeof item==='string'?[[item,true]]:[[item[0]?item[0]+':  ':'',true],[item[1],false]]){
-    g.font=(b?'bold ':'')+size+'px Arial';
-    for(const word of s.split(/(?<=\s)/)){
-     if(dx&&dx+g.measureText(word).width>224){dy+=size*1.1;dx=0}
-     for(const ch of word){
-      const w=g.measureText(ch).width;
-      if(dx+w>224){dy+=size*1.1;dx=0}
-      if(x)text(ch,x+dx,y+dy+size,size,b);
-      dx+=w;
-     }
+ function compose(parts,size){
+  const lines=[];
+  for(const part of parts){
+   let line=[],width=0;
+   const flush=()=>{if(line.length)lines.push(line);line=[];width=0};
+   const spans=typeof part==='string'?[[part,true]]:[[part[0]?part[0]+':  ':'',true],[part[1],false]];
+   for(const [value,bold] of spans){
+    g.font=font(size,bold);
+    for(const word of value.match(/\S+\s*/gu)||[]){
+     const add=t=>{
+      const w=g.measureText(t).width;
+      if(width+w>229)flush();
+      line.push([t,width,bold]);width+=w;
+     };
+     if(g.measureText(word).width>229){flush();for(const ch of word)add(ch)}
+     else add(word);
     }
    }
-   dy+=size*1.1;
+   flush();
   }
-  return dy;
+  return lines;
  }
- let y=215;
- g.lineWidth=.85;
+ let y=221.5;
+ g.strokeStyle='#000';g.lineWidth=1;
+ g.beginPath();
+ for(const x of [28.5,55.5,296.5,323.5,565.5]){g.moveTo(x,221);g.lineTo(x,665)}
+ for(const top of [221.5,329.5,363.5,398.5,444.5,491.5,549.5,584.5,630.5,664.5]){g.moveTo(28,top);g.lineTo(566,top)}
+ g.stroke();
  rows.forEach(([height,...cells],r)=>{
-  for(const x of [27,54,289,316,551]){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+height);g.stroke()}
-  g.strokeRect(27,y,524,height);
   cells.forEach((parts,j)=>{
-   text(r===0?['1','1a'][j]:String(r*2+j),40+j*262,y+height/2+3,10,false,true);
-   let size=10.2;
-   while(size>3&&cell(parts,0,0,height,size)>height-5)size-=.2;
-   cell(parts,59+j*262,y+2,height,size);
+   text(r===0?['1','1a'][j]:String(r*2+j),34.4+j*268.5,y+height/2+4,10.5);
+   let size=r===1?9:10.5, lines=compose(parts,size);
+   while(size>3 && lines.length*size*1.15>height-8){size-=.25;lines=compose(parts,size)}
+   lines.forEach((line,i)=>line.forEach(([t,dx,bold])=>text(t,61.4+j*268.5+dx,y+5+size+i*size*1.15,size,bold)));
   });y+=height;
  });
  const img=new Image();img.src=qr(location.href);await img.decode();
- const side=Math.min(156,Math.max(112,img.width/8*1.5));
- g.imageSmoothingEnabled=false;g.drawImage(img,555-side,653,side,side);
- text('✚ SHIFO',28,700,16,true,false,120,teal);
- text('Sinov nusxasi. Rasmiy hujjat sifatida amal qilmaydi.',28,717,9,true);
- text('PDF olish uchun QR-kodni skanerlang va alohida berilgan kodni kiriting.',28,730,9);
- text('Hujjat ID: DEMO-'+id,28,751,8);
- text('Yaratilgan sana: '+date,28,762,8);
- text('ID oxiri',518-side,697,8,false,true);
- text(id.slice(-4),518-side,724,21,true,true,55);
+ const side=img.width<520?116:Math.min(150,Math.max(116,img.width/8*1.5));
+ const left=Math.min(515.5-side/2,575-side);
+ g.imageSmoothingEnabled=false;g.drawImage(img,left,739-side/2,side,side);
+ g.fillStyle=teal;g.fillRect(30,709,14,4);g.fillRect(35,704,4,14);
+ text('SHIFO',47,717,16,true,false,55,teal);
+ text('Sinov nusxasi. Rasmiy hujjat sifatida amal qilmaydi.',30,730,8,true);
+ text('PDF olish uchun QR-kodni skanerlang va alohida berilgan kodni kiriting.',30,739,8);
+ text('Hujjat ID: DEMO-'+id,30,767,8);
+ text('Yaratilgan sana: '+date,30,776,8);
+ text('ID oxiri',left-34,724,8,false,true);
+ text(id.slice(-4),left-34,747,24,true,true,56);
  const pdf=new jspdf.jsPDF();
  pdf.addImage(c.toDataURL(),'PNG',0,0,210,297,undefined,'FAST');
  pdf.save('Shifo-sinov.pdf');
